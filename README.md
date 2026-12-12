@@ -1,233 +1,149 @@
-# Flask- Parser Engine
+# CV Parser
 
-create virtual environment. Use virtualenv-win or pyenv or virtualenv-wrapper
-switch to your environment
+[![ci](https://github.com/siva-jega/cv_parser/actions/workflows/ci.yml/badge.svg)](https://github.com/siva-jega/cv_parser/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-Make sure you have MySQL installed and make the configuration changes on the config for your mysql server
+**Turn resumes (PDF, DOCX, TXT, RTF) into structured data:** email, phone and every skill they mention, mapped onto an **18,000-skill taxonomy** with parent and category for each match. Use it as a Python library, a CLI, or a JWT-secured REST API with concurrent bulk parsing and ZIP upload.
 
-```sh
-cd app
-pip install -r requirements.txt
-python main.py
-```
-Git Hub : 
-https : https://github.com/itsyourskill/parser.git
-SSH : git@github.com:itsyourskill/parser.git
-Git clone : gh repo clone itsyourskill/parser
-
-Open your browser and goto http://localhost:5000/upload
-or 
-Parser engine server http://parserapi.itsyourskills.com
-
-## User Login
-
-#### 1. Add user
-
-```
-POST /user
+```text
+$ cv-parser examples/sample_resume.txt
+sample_resume.txt  (28 skills, 166 ms)
+  email: priya.natarajan@example.com
+  phone: +1 (617) 555-0199
+  Information Technology Related Skills Categories: Python, JavaScript, TypeScript, SQL, C++, Django, Flask,
+    Node.js, Pandas, NumPy, Scikit-Learn, MySql, MongoDB, Apache Kafka, Redis Database, AWS Lambda, AWS,
+    Amazon S3, Docker, Kubernetes, Linux, Git, Jenkins, Tableau, Microsoft Power BI
+  Education Related Skills Categories: Languages, Science
+  Civil Engineering Related Skills Categories: Pipelines
 ```
 
-##### Request Payload
+(The 166 ms includes loading the taxonomy once. Later files parse in milliseconds.)
 
-| key      | value      |
-| -------- | ---------- |
-| email    | <email>    |
-| password | <password> |
+## How it works
 
-
-##### Response Payload
-###### Successfully created:
-```
-{
-    "msg": "user created successfully"
-}
-```
-###### if email already existing:
-```
-{
-    "msg": "user already exist"
-}
-```
-#### 2. Activate
-```
-POST /activate
+```mermaid
+flowchart LR
+    F[PDF / DOCX / TXT / RTF / ZIP] --> E[Text extraction<br/>pdfplumber · python-docx · striprtf · chardet]
+    E --> T[Tokenizer<br/>keeps C++, C#, Node.js, .NET]
+    T --> M[n-gram lookup<br/>in a hash index of 18k skill names + aliases]
+    M --> R[Skills with parent & category,<br/>email, phone]
+    R --> CLI & API[Flask API · JWT] & LIB[Python library]
 ```
 
-##### Request Payload
+- **Fast matching.** The first version compared every line against every skill, which costs lines × 36,000 checks. Now skill names are tokenized into a hash index and the parser slides an n-gram window (up to 8 words) over the resume. The cost depends on resume length, not taxonomy size.
+- **Precision safeguards.** Only whole words match ("Java" doesn't match "JavaScript"). Names of 1–2 characters ("R", "C") match only with exact case. A small [curated alias list](cv_parser/data/aliases.json) maps the short forms people actually write ("Kafka" → Apache Kafka, "React" → React.js). Aliases that are also English words ("react", "excel at") are case-sensitive.
+- **Taxonomy.** 36,151 skills from a 2020 snapshot, each with its category path. About half sit in an "Uncategorised Skills Dump" full of generic words, so that bucket is off by default (`load_taxonomy(include_uncategorised=True)` turns it on).
 
-| key   | value   |
-| ----- | ------- |
-| email | <email> |
+**Measured parse time** after the taxonomy is loaded (one-page resume, median of 20 runs): TXT 0.2 ms, DOCX 6 ms, PDF 14 ms. Loading the taxonomy takes about 0.15 s, once per process.
 
-##### Response Payload
-###### Successfully activated:
-```
-{
-    "msg": "Access successfuly activated"
-}
-```
-###### if invalid user:
+## Quick start
 
-```
-{
-    "msg": "Invalid mail"
-}
+```bash
+git clone https://github.com/siva-jega/cv_parser && cd cv_parser
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -e ".[api]"
+
+cv-parser examples/sample_resume.txt          # human-readable
+cv-parser examples/sample_resume.txt --json   # machine-readable
 ```
 
-#### 3. Login
-```
-POST /login
-```
-##### Request Payload
+As a library:
 
-| key      | value      |
-| -------- | ---------- |
-| email    | <email>    |
-| password | <password> |
+```python
+from cv_parser import parse_file
 
-
-##### Response Payload
-###### Login Success:
-```
-{
-    "access_token": <access_token>,
-    "refresh_token": <refresh_token>
-}
-```
-###### Login Failed:
-```
-{
-    "msg": "Invalid user name or password"
-}
-```
-#### 4. Refresh 
-
-```
-POST /refresh
+result = parse_file("resume.pdf")
+print(result.emails, [m.skill.name for m in result.skills])
 ```
 
-##### Request Header
-```
-Content-Type:application/json
-Authorization:Bearer <refresh_token>
-```
-##### Request Payload
-| key   | value   |
-| ----- | ------- |
-| email | <email> |
-##### Response Payload
-###### Success:
-```
-{
-    "access_token":<access_token>
-}
-```
-#### 5. Revoke 
+## REST API
 
-```
-PUT /revoke
+```bash
+export JWT_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+cv-parser-api                                   # http://127.0.0.1:5000 (SQLite by default)
 ```
 
-##### Request Revoke
-```
-{
-    "email":<emailid>
-}
-```
-##### Request Header
-```
-Content-Type:application/json
-Authorization:Bearer <access_token>
-```
-##### Response Revoke
-```
-{
-    "msg": "Access successfuly revoked"
-}
+```bash
+curl -X POST localhost:5000/auth/register -H 'content-type: application/json' \
+     -d '{"email": "me@example.com", "password": "change-me-please"}'
+TOKEN=$(curl -s -X POST localhost:5000/auth/login -H 'content-type: application/json' \
+     -d '{"email": "me@example.com", "password": "change-me-please"}' | python -c "import sys, json; print(json.load(sys.stdin)['access_token'])")
+
+curl -H "Authorization: Bearer $TOKEN" -F file=@examples/sample_resume.txt localhost:5000/parse
+curl -H "Authorization: Bearer $TOKEN" -F files=@a.pdf -F files=@batch.zip localhost:5000/parse/bulk
 ```
 
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/health` | | Status, version, number of skills loaded |
+| POST | `/auth/register` | | JSON or form: `email`, `password` (at least 8 characters). Passwords are stored hashed. |
+| POST | `/auth/login` | | Returns `access_token` (30 min) and `refresh_token` |
+| POST | `/auth/refresh` | refresh token | New access token |
+| POST | `/parse` | access token | Multipart `file`. Returns emails, phones, skills, category counts and timing. |
+| POST | `/parse/bulk` | access token | Multipart `files` (resumes and/or `.zip`). Parsed concurrently. A failing file is reported, not fatal. |
 
-## Single upload
+Errors come back as JSON: `400` bad input, `401` auth, `409` duplicate user, `413` too large or more than 200 files, `415` unsupported type, `422` unreadable file.
 
-```
-POST /upload
-```
-##### Request Header
-```
-Content-Type:application/json
-Authorization:Bearer <access_token>
-```
-##### Html input
-```
-<input type="hidden" name="option" value="html" />
-```
-To get html response
-##### Request Payload
-| key  | value         |
-| ---- | ------------- |
-| file | <select file> |
- 
-###### Only .pdf, .docx, .doc, .txt, .rtf accepted
-##### Response 
-```
-{
-    "email": <value>,
-    "fs": <value>,
-    "html_format": <html_response>,
-    "skills": [
-        {
-            "ancestor_ids": <value>,
-            "hash_id": <value>,
-            "is_discrete": <value>,
-            "skill_name": <value>
-        },
-    ]
-}
-```
-###### Where, fs is size of single file.  
+### Docker
 
+```bash
+docker build -t cv-parser .
+docker run -p 5000:5000 -e JWT_SECRET_KEY=change-me -v cvdata:/data cv-parser
+```
 
-## Multi uploads
-```
-POST /multi-upload
-```
-##### Request Header
-```
-Content-Type:application/json
-Authorization:Bearer <access_token>
-```
-##### Request Payload
-| key  | value         |
-| ---- | ------------- |
-| file | <select file> |
+It runs under gunicorn as a non-root user with a health check. User accounts live in SQLite on the `/data` volume.
 
-###### Only .pdf, .docx, .doc, .txt, .rtf(rtf takes more than 3 min to process) are accepted
+## Configuration
 
-##### Response 
-```
-{
-    "<status_id>"
-}
-```
-## Multi uploads
-```
-POST /status/<status_id>
-```
-##### Request Header
-```
-Content-Type:application/json
-Authorization:Bearer <access_token>
-```
-##### Response
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `sqlite:///cv_parser.db` | Any SQLAlchemy URL, e.g. `mysql+pymysql://user:pass@host/db` (install `.[mysql]`) |
+| `JWT_SECRET_KEY` | random per process | Set it, or tokens become invalid on restart |
+| `JWT_ACCESS_MINUTES` | `30` | Access-token lifetime |
+| `MAX_UPLOAD_MB` | `25` | Request size limit |
+| `BULK_WORKERS` | `4` | Thread-pool size for `/parse/bulk` |
+| `HOST` / `PORT` | `127.0.0.1` / `5000` | For `cv-parser-api` |
 
-##### If 0 out of 0 :
+## Tests
+
+```bash
+pip install -e ".[dev]"
+ruff check . && pytest -q
 ```
-{
-  "current_status": "0 ...Please wait", 
-  "filestatus": "Please wait for a min"
-}
+
+There are 28 tests:
+- tokenizer and matching rules: whole words, case-sensitive short names, aliases, dedupe
+- extraction from generated DOCX and PDF files, RTF and Latin-1 text
+- ZIP expansion and per-file error isolation in bulk parsing
+- the API: hashed passwords, auth failures, single and bulk parsing
+- the CLI
+
+CI runs them on Python 3.10 and 3.12.
+
+## Project layout
+
+```text
+cv_parser/
+  extract.py      text extraction per format
+  taxonomy.py     taxonomy loading, alias handling, n-gram matcher
+  parser.py       contacts + skills -> ParsedResume
+  bulk.py         concurrent parsing, ZIP expansion with size/count limits
+  api.py          Flask app factory, JWT auth, SQLAlchemy user store
+  __main__.py     CLI
+  data/           skills.csv.gz (taxonomy), aliases.json
+scripts/build_taxonomy.py   rebuilds skills.csv.gz from the original MySQL dump
+examples/, tests/
 ```
-##### More than 1 file:
-```
-{"current_status": "<No.of files parser> of <Totall number of lines> done", "filestatus": "<file_name>"}
-```
+
+## History and limitations
+
+Version 1 (2020) was a Flask + MySQL service with plain-text passwords and per-line scanning of the whole taxonomy. Version 2 is a rewrite with the same goal: a reusable package, a hash-indexed matcher, hashed passwords, SQLite by default, tests and CI. For a newer take with evaluation metrics and an MCP server, see [JobFit](https://github.com/siva-jega/jobfit-ai).
+
+- The taxonomy is a 2020 snapshot. Newer tools (FastAPI, LangChain, Terraform) aren't in it, and some generic entries ("Languages", "Pipelines") cause false positives.
+- Legacy `.doc` (Word 97–2003) files aren't supported. Convert them to `.docx` first.
+- Names and work history aren't extracted.
+
+## License
+
+[MIT](LICENSE)
