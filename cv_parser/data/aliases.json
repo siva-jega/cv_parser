@@ -1,0 +1,25 @@
+{
+  "_comment": "Short forms people actually write, mapped to the taxonomy's canonical names. case_sensitive avoids matching ordinary English words (e.g. 'react', 'excel at').",
+  "aliases": [
+    {"alias": "Kafka", "skill": "Apache Kafka"},
+    {"alias": "Hadoop", "skill": "Apache Hadoop"},
+    {"alias": "Cassandra", "skill": "Apache Cassandra"},
+    {"alias": "HBase", "skill": "Apache HBase"},
+    {"alias": "Solr", "skill": "Apache Solr"},
+    {"alias": "Tomcat", "skill": "Apache Tomcat"},
+    {"alias": "Maven", "skill": "Apache Maven", "case_sensitive": true},
+    {"alias": "Hive", "skill": "Apache Hive", "case_sensitive": true},
+    {"alias": "TensorFlow", "skill": "Google TensorFlow"},
+    {"alias": "BigQuery", "skill": "Google BigQuery"},
+    {"alias": "Power BI", "skill": "Microsoft Power BI"},
+    {"alias": "Excel", "skill": "Microsoft Excel", "case_sensitive": true},
+    {"alias": "PowerPoint", "skill": "Microsoft PowerPoint"},
+    {"alias": "Redis", "skill": "Redis Database"},
+    {"alias": "S3", "skill": "Amazon S3"},
+    {"alias": "DynamoDB", "skill": "Amazon DynamoDB"},
+    {"alias": "SageMaker", "skill": "Amazon SageMaker"},
+    {"alias": "React", "skill": "React.js", "case_sensitive": true},
+    {"alias": "Vue", "skill": "Vue.js", "case_sensitive": true},
+    {"alias": "Angular", "skill": "AngularJS", "case_sensitive": true}
+  ]
+}

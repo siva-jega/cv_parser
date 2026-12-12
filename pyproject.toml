@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cv-parser"
+version = "2.0.0"
+description = "Multi-format resume parser that maps resumes onto a 36,000-skill taxonomy, with a JWT-secured REST API"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Sivakumar Jegatheesan" }]
+dependencies = [
+    "chardet>=5",
+    "pdfplumber>=0.11",
+    "python-docx>=1.1",
+    "striprtf>=0.0.26",
+]
+
+[project.optional-dependencies]
+api = ["flask>=3.0", "flask-jwt-extended>=4.6", "flask-sqlalchemy>=3.1", "gunicorn>=22"]
+mysql = ["pymysql>=1.1"]
+dev = ["pytest>=8", "ruff>=0.5", "reportlab>=4", "cv-parser[api]"]
+
+[project.scripts]
+cv-parser = "cv_parser.__main__:main"
+cv-parser-api = "cv_parser.api:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["cv_parser"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

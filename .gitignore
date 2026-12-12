@@ -1,15 +1,11 @@
-*.pyc
-resumes/*
-app/note.txt
-
-# Python-generated files
 __pycache__/
-*.py[oc]
-build/
-dist/
-wheels/
-*.egg-info
-
-# Virtual environments
-.venv
+*.py[cod]
+.venv/
 .env
+*.db
+resumes/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
