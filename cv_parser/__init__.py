@@ -1,4 +1,4 @@
-"""Multi-format resume parser that maps resume text onto a 36,000-skill taxonomy."""
+"""Multi-format resume parser that maps resume text onto 18,141 categorized skills by default."""
 
 from cv_parser.parser import ParsedResume, parse_file, parse_text
 from cv_parser.taxonomy import SkillMatch, Taxonomy, load_taxonomy

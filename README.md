@@ -1,10 +1,12 @@
 # CV Parser
 
+[Try text matching in your browser](https://siva-jega.github.io/portfolio/demos/skills.html) · [Reproduce the benchmark](#reproduce-the-benchmark)
+
 [![ci](https://github.com/siva-jega/cv_parser/actions/workflows/ci.yml/badge.svg)](https://github.com/siva-jega/cv_parser/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-**Turn resumes (PDF, DOCX, TXT, RTF) into structured data:** email, phone and every skill they mention, mapped onto an **18,000-skill taxonomy** with parent and category for each match. Use it as a Python library, a CLI, or a JWT-secured REST API with concurrent bulk parsing and ZIP upload.
+**Turn resumes (PDF, DOCX, TXT, RTF) into structured data:** email, phone and every skill they mention, mapped onto an **taxonomy of 18,141 categorized entries** with parent and category for each match. Use it as a Python library, a CLI, or a JWT-secured REST API with concurrent bulk parsing and ZIP upload.
 
 ```text
 $ cv-parser examples/sample_resume.txt
@@ -19,6 +21,8 @@ sample_resume.txt  (28 skills, 166 ms)
 ```
 
 (The 166 ms includes loading the taxonomy once. Later files parse in milliseconds.)
+
+The full snapshot contains 36,151 rows. By default, the parser skips the uncategorized bucket to reduce false positives.
 
 ## How it works
 
@@ -35,7 +39,17 @@ flowchart LR
 - **Precision safeguards.** Only whole words match ("Java" doesn't match "JavaScript"). Names of 1–2 characters ("R", "C") match only with exact case. A small [curated alias list](cv_parser/data/aliases.json) maps the short forms people actually write ("Kafka" → Apache Kafka, "React" → React.js). Aliases that are also English words ("react", "excel at") are case-sensitive.
 - **Taxonomy.** 36,151 skills from a 2020 snapshot, each with its category path. About half sit in an "Uncategorised Skills Dump" full of generic words, so that bucket is off by default (`load_taxonomy(include_uncategorised=True)` turns it on).
 
-**Measured parse time** after the taxonomy is loaded (one-page resume, median of 20 runs): TXT 0.2 ms, DOCX 6 ms, PDF 14 ms. Loading the taxonomy takes about 0.15 s, once per process.
+## Reproduce the benchmark
+
+With the development dependencies installed, run `python scripts/benchmark.py`. It builds TXT, DOCX and PDF inputs from [one synthetic resume](examples/sample_resume.txt) and checks that repeated parses produce the same skills. These measurements include text extraction and matching with the taxonomy already loaded. They exclude file I/O and API latency.
+
+| Format | Median | 95th percentile | Matches |
+| --- | ---: | ---: | ---: |
+| TXT | 0.21 ms | 0.27 ms | 28 |
+| DOCX | 6.55 ms | 16.03 ms | 28 |
+| PDF | 11.85 ms | 22.54 ms | 28 |
+
+One local run on Windows with Python 3.12.16, 50 iterations per format. Timings vary by hardware and document complexity.
 
 ## Quick start
 

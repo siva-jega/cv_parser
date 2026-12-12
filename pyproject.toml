@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "cv-parser"
 version = "2.0.0"
-description = "Multi-format resume parser that maps resumes onto a 36,000-skill taxonomy, with a JWT-secured REST API"
+description = "Multi-format resume parser that maps resumes onto a taxonomy of 18,141 categorized skills by default, with a JWT-secured REST API"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
