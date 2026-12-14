@@ -20,6 +20,6 @@
     {"alias": "SageMaker", "skill": "Amazon SageMaker"},
     {"alias": "React", "skill": "React.js", "case_sensitive": true},
     {"alias": "Vue", "skill": "Vue.js", "case_sensitive": true},
-    {"alias": "Angular", "skill": "AngularJS", "case_sensitive": true}
+    {"alias": "Java", "skill": "Java Programming"}
   ]
 }

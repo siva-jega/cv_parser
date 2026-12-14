@@ -6,7 +6,7 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-**Turn resumes (PDF, DOCX, TXT, RTF) into structured data:** email, phone and every skill they mention, mapped onto an **taxonomy of 18,141 categorized entries** with parent and category for each match. Use it as a Python library, a CLI, or a JWT-secured REST API with concurrent bulk parsing and ZIP upload.
+**Extract contact details and skills from PDF, DOCX, TXT and RTF resumes.** The parser looks for skills in a taxonomy of 18,141 categorized entries and returns the parent and category for each match. Use the Python library, CLI or JWT-secured REST API for single files, bulk parsing and ZIP uploads.
 
 ```text
 $ cv-parser examples/sample_resume.txt
@@ -36,7 +36,7 @@ flowchart LR
 ```
 
 - **Fast matching.** The first version compared every line against every skill, which costs lines × 36,000 checks. Now skill names are tokenized into a hash index and the parser slides an n-gram window (up to 8 words) over the resume. The cost depends on resume length, not taxonomy size.
-- **Precision safeguards.** Only whole words match ("Java" doesn't match "JavaScript"). Names of 1–2 characters ("R", "C") match only with exact case. A small [curated alias list](cv_parser/data/aliases.json) maps the short forms people actually write ("Kafka" → Apache Kafka, "React" → React.js). Aliases that are also English words ("react", "excel at") are case-sensitive.
+- **Precision safeguards.** Only whole words match ("Java" maps to "Java Programming", while "JavaScript" matches only "JavaScript"). Names of 1–2 characters ("R", "C") match only with exact case. A small [curated alias list](cv_parser/data/aliases.json) maps the short forms people actually write ("Kafka" → Apache Kafka, "React" → React.js). Aliases that are also English words ("react", "excel at") are case-sensitive.
 - **Taxonomy.** 36,151 skills from a 2020 snapshot, each with its category path. About half sit in an "Uncategorised Skills Dump" full of generic words, so that bucket is off by default (`load_taxonomy(include_uncategorised=True)` turns it on).
 
 ## Reproduce the benchmark
@@ -154,7 +154,7 @@ examples/, tests/
 
 Version 1 (2020) was a Flask + MySQL service with plain-text passwords and per-line scanning of the whole taxonomy. Version 2 is a rewrite with the same goal: a reusable package, a hash-indexed matcher, hashed passwords, SQLite by default, tests and CI. For a newer take with evaluation metrics and an MCP server, see [JobFit](https://github.com/siva-jega/jobfit-ai).
 
-- The taxonomy is a 2020 snapshot. Newer tools (FastAPI, LangChain, Terraform) aren't in it, and some generic entries ("Languages", "Pipelines") cause false positives.
+- The 2020 taxonomy has gaps, including FastAPI, LangChain and Terraform. It contains the role "PostgreSQL DBA" but lacks a standalone "PostgreSQL" skill. Generic terms such as "Languages" and "Pipelines" can cause false positives.
 - Legacy `.doc` (Word 97–2003) files aren't supported. Convert them to `.docx` first.
 - Names and work history aren't extracted.
 
